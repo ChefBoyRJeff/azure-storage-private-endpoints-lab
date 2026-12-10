@@ -1,11 +1,11 @@
 # RCA-001: Unplanned Recovery Services vault and delete lock after file share creation
 
-**Milestone:** M3b (Azure Files) | **Date:** 2026-11-03 | **Impact:** lab only, no data loss, about 10 minutes from detection to clean state
-**Evidence:** `docs/evidence/m3-02-share.txt`, `docs/evidence/m3-03-unplanned-backup-vault.txt`
+Milestone: M3b (Azure Files) | Date: 11-03-2026 | Impact: lab only, no data loss, about 10 minutes from detection to clean state
+Evidence: `docs/evidence/m3-02-share.txt`, `docs/evidence/m3-03-unplanned-backup-vault.txt`
 
 ## Summary
 
-Creating the file share `labshare` in the portal also created a Recovery Services vault, a backup policy, a protected item for the share, and a `CanNotDelete` lock on the storage account. The share wizard's **Enable backup** option is on by default and was not unchecked. A post-change verification (listing resource types in the resource group) detected it before the first backup ran.
+Creating the file share `labshare` in the portal also created a Recovery Services vault, a backup policy, a protected item for the share, and a `CanNotDelete` lock on the storage account. The share wizard's Enable backup option is on by default and was not unchecked. A post-change verification (listing resource types in the resource group) detected it before the first backup ran.
 
 ## Symptoms
 
@@ -28,14 +28,14 @@ The portal file share wizard enables Azure Backup by default. The default was ac
 
 ## Why it mattered
 
-- **Cost:** ongoing protected-instance charges plus backup snapshot storage.
-- **Teardown blocker:** the `CanNotDelete` lock prevents deleting the storage account or the resource group, and vault soft delete can hold backup data (and the vault) for 14 days, as seen in P5.
+- Cost: ongoing protected-instance charges plus backup snapshot storage.
+- Teardown blocker: the `CanNotDelete` lock prevents deleting the storage account or the resource group, and vault soft delete can hold backup data (and the vault) for 14 days, as I saw in my backup lab.
 
 ## Remediation (in order, with results)
 
-1. Disable vault soft delete: **refused**, `BMSUserErrorDisablingSoftDeleteStateNotAllowed`. It was not needed in the end, because no backup data existed.
+1. Disable vault soft delete: refused, `BMSUserErrorDisablingSoftDeleteStateNotAllowed`. It was not needed in the end, because no backup data existed.
 2. Stop protection and delete backup data: exit 0.
-3. Unregister the storage account from the vault: returned `CloudInternalError` (a transient service error). The lock was nevertheless gone on the next check. Whether the unregister completed server-side despite the error is **not confirmed**; the final state below is.
+3. Unregister the storage account from the vault: returned `CloudInternalError` (a transient service error). The lock was nevertheless gone on the next check. Whether the unregister completed server-side despite the error is not confirmed; the final state below is.
 4. Delete the lock: not needed, because it was already gone.
 5. Delete the vault: exit 0.
 

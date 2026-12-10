@@ -1,12 +1,12 @@
 # RCA-002: Private endpoint healthy, but clients resolve the public IP and time out (planned failure)
 
-**Milestone:** M4e | **Date:** 2026-11-03 | **Type:** planned failure (deliberately induced), diagnosed and fixed
-**Evidence:** `docs/evidence/m4-03-baseline.txt`, `m4-04-blob-private-endpoint.txt`, `m4-05-dns-link-failure.txt`
+Milestone: M4e | Date: 11-03-2026 | Type: planned failure (deliberately induced), diagnosed and fixed
+Evidence: `docs/evidence/m4-03-baseline.txt`, `m4-04-blob-private-endpoint.txt`, `m4-05-dns-link-failure.txt`
 
 ## Environment
 
-- Client: `vm-pe-test` (Windows Server 2022, no public IP) in P1's `vnet-spoke1/snet-workload` (10.1.1.0/25).
-- P1 route table on that subnet: `0.0.0.0/0 -> VirtualAppliance 10.0.1.4`, with no appliance behind it. The VM's effective route shows next hop `None` (drop). So any traffic to a public IP is dropped.
+- Client: `vm-pe-test` (Windows Server 2022, no public IP) in my network project's `vnet-spoke1/snet-workload` (10.1.1.0/25).
+- The route table on that subnet: `0.0.0.0/0 -> VirtualAppliance 10.0.1.4`, with no appliance behind it. The VM's effective route shows next hop `None` (drop). So any traffic to a public IP is dropped.
 - Storage account `stpelabjj1103`: blob private endpoint `pe-stpelab-blob` at 10.1.1.5; private DNS zone `privatelink.blob.core.windows.net` in `rg-storage-lab`.
 
 ## Symptoms (after the zone's VNet link was deleted)
@@ -27,19 +27,19 @@ With a healthy private path, the same probe returned A=10.1.1.5, TCP True, HTTP 
 
 ## Diagnosis (in order, with confirmed results)
 
-1. Private endpoint connection state: **Approved**. Rules out hypothesis 1.
-2. Zone A record: `stpelabjj1103 -> 10.1.1.5` **present**. Rules out hypothesis 2.
-3. Zone virtual network links: **none**. Confirms hypothesis 3.
+1. Private endpoint connection state: Approved. Rules out hypothesis 1.
+2. Zone A record: `stpelabjj1103 -> 10.1.1.5` present. Rules out hypothesis 2.
+3. Zone virtual network links: none. Confirms hypothesis 3.
 
 The key clue was in the DNS answer itself. The public CNAME to `privatelink.blob.core.windows.net` is handed to every client, but only a VNet linked to the private zone gets the private A record. Here the chain continued to the public storage cluster.
 
 ## Root cause
 
-The private DNS zone had no virtual network link to `vnet-spoke1`. Azure DNS (168.63.129.16) therefore answered from public DNS. The client connected to the public IP, and P1's default route dropped the traffic.
+The private DNS zone had no virtual network link to `vnet-spoke1`. Azure DNS (168.63.129.16) therefore answered from public DNS. The client connected to the public IP, and the spoke's default route dropped the traffic.
 
 ## Remediation
 
-Re-created the link in the portal: `link-vnet-spoke1` -> `vnet-spoke1`, auto-registration **off**.
+Re-created the link in the portal: `link-vnet-spoke1` -> `vnet-spoke1`, auto-registration off.
 
 ## Verification
 

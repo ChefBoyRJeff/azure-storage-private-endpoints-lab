@@ -1,0 +1,37 @@
+Read-only check, run with a scratch script (az CLI, signed in as me) before the docs rewrite. Nothing in Azure was changed.
+The cost query got 429 Too Many Requests three times and succeeded on the fourth try, 30 s apart.
+The cost covers both runs of rg-storage-lab (M0-M6 and Lab 7), because both used the same resource group name.
+The lab budget (budget-storage-pe-lab) is not in the list anymore, so it has been deleted.
+
+=== Storage and private endpoints lab read-only check, 12-10-2026 09:50:54 AM EST ===
+repo 8817756 on main; subscription: AZ104_PracticeSubscription
+
+--- 1. Resource group ---
+  rg-storage-lab: gone
+
+--- 2. Lab leftovers anywhere in the subscription ---
+  storage accounts named stpelab* or stl7*: 0
+  File Sync services: 0
+  Recovery Services vaults: 0
+  privatelink blob/file DNS zones: 0
+
+--- 3. Lab 7 Key Vault kv-l7-jj1106 ---
+  live: 0; soft-deleted: 0
+
+--- 4. Budgets ---
+  5 budgets: budget-az104-lab, budget-larkspur-edge-backup, budget-larkspur-edge-integration, budget-larkspur-ops, budget-larkspur-platform
+
+--- 5. Actual cost for rg-storage-lab, 10-01-2026 to today (Cost Management data lags about a day) ---
+  throttled (429), waiting 30 s before try 2 of 4
+  throttled (429), waiting 30 s before try 3 of 4
+  throttled (429), waiting 30 s before try 4 of 4
+  rg-storage-lab / Azure DNS: 0.00 USD
+  rg-storage-lab / Bandwidth: 0.00 USD
+  rg-storage-lab / Key Vault: 0.00 USD
+  rg-storage-lab / Storage: 0.17 USD
+  rg-storage-lab / Virtual Machine Licenses: 0.08 USD
+  rg-storage-lab / Virtual Machines: 0.08 USD
+  rg-storage-lab / Virtual Network: 0.01 USD
+  total for rg-storage-lab: 0.35
+
+DONE stg-check
