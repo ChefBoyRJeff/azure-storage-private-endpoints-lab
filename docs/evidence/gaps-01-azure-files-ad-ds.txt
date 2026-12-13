@@ -1,0 +1,43 @@
+Excerpt from the AZ-104 gap session scripts (12-11/12-2026, rg-az104-gaps). Sections copied unchanged; subscription IDs, the synced user and other IDs masked.
+
+=== AZ-104 gap session: Azure Files identity-based access (AD DS), 12-12-2026 10:26:56 AM EST ===
+--- 0. Preflight (read only) (10:26:56 AM) ---
+  subscription: AZ104_PracticeSubscription
+  storage account stgapsoccckothgymqw in eastus; identity source now: none
+  lark-dc01.ad.larkspur.home.arpa: Windows PowerShell 5.1.26100.34029; domain ad.larkspur.home.arpa (LARKSPUR); forest ad.larkspur.home.arpa
+  already present: OU AzureFiles-Gaps False; computer stgaps-files False; SPN cifs/stgapsoccckothgymqw.file.core.windows.net False
+
+--- 1. SMB settings allow Kerberos (10:28:10 AM) ---
+  SMB authentication methods: not set (service default: all methods, Kerberos included)
+
+--- 2-3. kerb1 key, then the computer account on lark-dc01 (10:28:12 AM) ---
+  kerb1 created (88 characters; not printed)
+  computer account: CN=stgaps-files,OU=AzureFiles-Gaps,DC=ad,DC=larkspur,DC=home,DC=arpa; enabled True
+    SPN: cifs/stgapsoccckothgymqw.file.core.windows.net
+    msDS-SupportedEncryptionTypes: 16 (16 = AES256 only); password set 12/12/2026 10:28:17
+
+--- 4. Enable AD DS on the storage account (10:28:17 AM) ---
+  identity source: AD (expect AD)
+  domain ad.larkspur.home.arpa; NetBIOS LARKSPUR; forest ad.larkspur.home.arpa; domain GUID <guid>; domain SID <sid>
+  storage SID <sid> matches the computer account: True; sAMAccountName stgaps-files; type Computer
+
+--- 5. Share-level permission for one synced user (10:28:21 AM) ---
+  enabled synced users (admin and sync accounts excluded): 12
+  chosen: <synced user>, from OU=Larkspur Users
+  role assignments scoped to share-gaps: Storage File Data SMB Share Contributor -> <synced user>
+
+--- 6. Reachability and Kerberos from lark-dc01, and TCP 445 from this PC (10:28:28 AM) ---
+  from lark-dc01: DNS resolves: True; TCP 443 True; TCP 445 False (expect False: the ISP blocks 445)
+  klist get cifs/stgapsoccckothgymqw.file.core.windows.net (exit -2146893042), informational:
+    Current LogonId is 0:0x2eb337c
+    Error calling API LsaCallAuthenticationPackage (GetTicket substatus): 0x520
+    klist failed with 0x8009030e/-2146893042: No credentials are available in the security package
+  from this PC: TCP 445 False (expect False)
+
+--- 7. Reverse everything and delete the storage account (10:29:19 AM) ---
+  role assignment removed; left at share scope: 0
+  AD DS disabled on the storage account: identity source now None
+  lark-dc01: computer account left False; OU left False
+  storage account deleted; rg-az104-gaps now holds: asg-web, asg-clients, nsg-gaps-app, vnet-gaps-app, rsv-gaps
+
+DONE gap-files

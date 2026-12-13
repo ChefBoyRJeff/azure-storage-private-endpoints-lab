@@ -94,6 +94,11 @@ I installed the agent on `vm-sync01` with Run Command and registered the server 
 
 Teardown taught me the order matters. I deallocated the VM first to save money, and the server endpoint delete was accepted but never finished: the workflow aborted at `deleteServerEndpointOnServer`, a step the agent runs on the server. My teardown script was waiting for the endpoint to actually disappear, so it stopped instead of deleting the resource group around it. Unregistering the server in the portal removed the endpoint in under 2 minutes ([RCA-004](docs/rca/rca-004-server-endpoint-delete-offline-server.md)).
 
+## Azure Files with AD DS (AZ-104 gap session)
+I joined a storage account to my home Active Directory by hand: a computer account with the `cifs` SPN, AES256 only, its password set to the account's Kerberos key, then AD DS turned on with the domain's details. The storage account's SID matched the computer account, and a synced user got a share-level role. I couldn't mount the share with Kerberos because my ISP blocks port 445, so the test stops at configuration. Everything was reversed and deleted the same day.
+
+Details: [docs/labs/azure-files-ad-ds.md](docs/labs/azure-files-ad-ds.md).
+
 ## Bicep and what-if
 
 For both labs, I exported the live resources, wrote Bicep from the export, and ran what-if until it showed only noise I could explain. What-if found real drift each time: share soft delete was off in the core lab, and in Lab 7 the sync service's `useIdentity` and the key rotation policy didn't match. It also showed a hazard: redeploying the share would have erased the metadata and `GhostedRecall` stored access policy File Sync had written onto it, so the template has `deployShare = false` once File Sync owns the share. Deploy steps are in the [runbook](docs/runbooks/deploy-and-teardown.md).
@@ -123,7 +128,7 @@ Anonymous access was off, TLS 1.2 was the minimum, copy scope was limited to my 
 | `infra/budget.bicep`, `budget.example.bicepparam` | Cost guardrail |
 | `infra/lab7/` | `storage-extras.bicep` (two accounts, object replication, encryption scope, Key Vault and CMK, File Sync cloud side), the replication source module, and an example parameter file |
 | `scripts/` | `m4-probe.ps1` (DNS, TCP and managed-identity read from the VM) and `m4-smb-mount.ps1` (SMB mount test) |
-| `docs/` | [Core lab](docs/labs/storage-core.md), [Lab 7](docs/labs/storage-extras.md), [runbook](docs/runbooks/deploy-and-teardown.md), [RCAs](docs/rca/), the original [plan](docs/plan.md), the [interview guide](docs/interview-guide.md), and [evidence](docs/evidence/) for every milestone |
+| `docs/` | [Core lab](docs/labs/storage-core.md), [Lab 7](docs/labs/storage-extras.md), [Azure Files with AD DS](docs/labs/azure-files-ad-ds.md), [runbook](docs/runbooks/deploy-and-teardown.md), [RCAs](docs/rca/), the original [plan](docs/plan.md), the [interview guide](docs/interview-guide.md), and [evidence](docs/evidence/) for every milestone |
 
 ## Limitations
 
